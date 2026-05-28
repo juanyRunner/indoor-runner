@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1D9E75" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Indoor Runner" />
+  <meta name="description" content="Corré en casa, contá cada metro. App de running indoor con rutina de fuerza." />
+  <title>Indoor Runner</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8f9fa; color: #1a1a1a; min-height: 100vh; }
+
+    .screen { display: none; padding: 1rem; max-width: 480px; margin: 0 auto; min-height: 100vh; }
+    .screen.active { display: block; }
+
+    .logo { text-align: center; padding: 2.5rem 1rem 1.5rem; }
+    .logo-icon { font-size: 56px; color: #1D9E75; }
+    .logo-title { font-size: 26px; font-weight: 600; color: #1a1a1a; margin-top: 8px; }
+    .logo-sub { font-size: 14px; color: #666; margin-top: 6px; }
+
+    .section-label { font-size: 13px; color: #666; margin-bottom: 8px; margin-top: 1.5rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .input-group { display: flex; flex-direction: column; }
+    .input-group label { font-size: 13px; color: #555; margin-bottom: 6px; }
+    .input-group input { padding: 10px 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 15px; background: #fff; color: #1a1a1a; outline: none; -webkit-appearance: none; }
+    .input-group input:focus { border-color: #1D9E75; box-shadow: 0 0 0 3px rgba(29,158,117,0.1); }
+
+    .warmup-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .warmup-btn { padding: 12px 8px; border: 1px solid #ddd; border-radius: 10px; background: #fff; font-size: 13px; color: #1a1a1a; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .warmup-btn.selected { background: #E1F5EE; border-color: #1D9E75; color: #0F6E56; font-weight: 600; }
+
+    .fuerza-toggle { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 14px; margin-top: 8px; }
+    .fuerza-toggle span { font-size: 14px; color: #1a1a1a; }
+    .toggle-switch { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; border-radius: 26px; transition: 0.3s; }
+    .toggle-slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+    .toggle-switch input:checked + .toggle-slider { background: #1D9E75; }
+    .toggle-switch input:checked + .toggle-slider:before { transform: translateX(22px); }
+
+    .start-btn { width: 100%; margin-top: 2rem; padding: 16px; border-radius: 14px; background: #1D9E75; border: none; color: white; font-size: 17px; font-weight: 600; cursor: pointer; letter-spacing: 0.3px; }
+    .start-btn:active { transform: scale(0.98); background: #0F6E56; }
+
+    .session-top { padding: 1rem 1rem 0; max-width: 480px; margin: 0 auto; }
+    .phase-badge { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-bottom: 0.5rem; }
+    .phase-warmup { background: #FAEEDA; color: #854F0B; }
+    .phase-running { background: #E1F5EE; color: #0F6E56; }
+
+    .timer-display { text-align: center; padding: 1.5rem 0 1rem; }
+    .timer-big { font-size: 64px; font-weight: 700; color: #1a1a1a; letter-spacing: -3px; font-variant-numeric: tabular-nums; line-height: 1; }
+    .timer-label { font-size: 13px; color: #888; margin-top: 6px; }
+
+    .change-alert { background: #FAEEDA; border-radius: 12px; padding: 12px; text-align: center; font-size: 15px; color: #854F0B; font-weight: 600; display: none; margin: 0 1rem 8px; }
+
+    .direction-indicator { background: #fff; border: 1px solid #eee; border-radius: 14px; padding: 1rem; text-align: center; margin: 0 1rem 12px; }
+    .direction-arrow { font-size: 40px; line-height: 1; }
+    .direction-text { font-size: 13px; color: #666; margin-top: 6px; }
+
+    .next-change-bar { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 10px 14px; margin: 0 1rem 12px; }
+    .next-change-label { font-size: 12px; color: #888; margin-bottom: 8px; }
+    .progress-track { background: #eee; border-radius: 4px; height: 6px; overflow: hidden; }
+    .progress-fill { background: #1D9E75; height: 100%; border-radius: 4px; transition: width 0.8s linear; }
+
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 1rem 12px; }
+    .stat-card { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 14px; text-align: center; }
+    .stat-val { font-size: 26px; font-weight: 700; color: #1a1a1a; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; color: #888; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 1rem 1rem; }
+    .ctrl-btn { padding: 14px; border-radius: 12px; border: 1px solid #ddd; background: #fff; font-size: 14px; color: #1a1a1a; cursor: pointer; text-align: center; font-weight: 500; }
+    .ctrl-btn.danger { border-color: #E24B4A; color: #A32D2D; }
+    .ctrl-btn:active { transform: scale(0.97); }
+
+    .fuerza-screen { padding: 1rem; max-width: 480px; margin: 0 auto; }
+    .fuerza-header { text-align: center; padding: 1rem 0 0.5rem; }
+    .fuerza-titulo { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+    .fuerza-sub { font-size: 13px; color: #666; margin-top: 4px; }
+    .fuerza-progress { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+    .fuerza-progress-label { font-size: 12px; color: #888; margin-bottom: 8px; }
+
+    .ejercicio-card { background: #fff; border: 1px solid #eee; border-radius: 14px; padding: 1.25rem; margin-bottom: 12px; transition: border-color 0.2s; }
+    .ejercicio-card.completado { background: #E1F5EE; border-color: #1D9E75; }
+    .ejercicio-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .ejercicio-nombre { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+    .ejercicio-card.completado .ejercicio-nombre { color: #0F6E56; }
+    .ejercicio-detalle { font-size: 13px; color: #666; margin-bottom: 8px; }
+    .ejercicio-tip { font-size: 12px; color: #555; background: #f5f5f5; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-style: italic; }
+    .ejercicio-card.completado .ejercicio-tip { background: rgba(255,255,255,0.5); }
+    .ejercicio-timer { text-align: center; font-size: 34px; font-weight: 700; color: #1D9E75; margin: 6px 0; font-variant-numeric: tabular-nums; }
+    .ejercicio-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ejercicio-btn { padding: 11px; border-radius: 10px; border: 1px solid #ddd; background: #fff; font-size: 13px; color: #1a1a1a; cursor: pointer; text-align: center; font-weight: 500; }
+    .ejercicio-btn.primary { background: #1D9E75; border-color: #1D9E75; color: white; }
+    .ejercicio-btn:active { transform: scale(0.97); }
+    .check-icon { color: #1D9E75; font-size: 18px; }
+
+    .terminar-fuerza-btn { width: 100%; padding: 15px; border-radius: 14px; background: #1D9E75; border: none; color: white; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 1rem; margin-bottom: 2rem; }
+    .terminar-fuerza-btn:active { transform: scale(0.98); background: #0F6E56; }
+
+    .summary-screen { padding: 1rem; max-width: 480px; margin: 0 auto; }
+    .summary-card { background: #fff; border: 1px solid #eee; border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem; }
+    .summary-emoji { text-align: center; font-size: 40px; margin-bottom: 8px; }
+    .summary-title { font-size: 20px; font-weight: 600; color: #1a1a1a; margin-bottom: 1.25rem; text-align: center; }
+    .summary-section { font-size: 11px; color: #888; margin: 1rem 0 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .summary-item { text-align: center; background: #f8f9fa; border-radius: 10px; padding: 12px 8px; }
+    .summary-val { font-size: 28px; font-weight: 700; color: #1D9E75; font-variant-numeric: tabular-nums; }
+    .summary-lbl { font-size: 11px; color: #888; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .ejercicio-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+    .ejercicio-row:last-child { border-bottom: none; }
+    .new-session-btn { width: 100%; padding: 15px; border-radius: 14px; background: #1D9E75; border: none; color: white; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 1rem; margin-bottom: 2rem; }
+    .new-session-btn:active { transform: scale(0.98); background: #0F6E56; }
+
+    .install-banner { background: #E1F5EE; border: 1px solid #9FE1CB; border-radius: 12px; padding: 12px 14px; margin-top: 1rem; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .install-banner-text { font-size: 13px; color: #0F6E56; flex: 1; }
+    .install-banner-text strong { display: block; font-size: 14px; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+
+<div id="screen-config" class="screen active">
+  <div class="logo">
+    <div class="logo-icon"><i class="ti ti-run" aria-hidden="true"></i></div>
+    <div class="logo-title">Indoor Runner</div>
+    <div class="logo-sub">Corré en casa, contá cada metro</div>
+  </div>
+
+  <div id="install-banner" class="install-banner" style="display:none" onclick="instalarApp()">
+    <i class="ti ti-download" style="font-size:24px; color:#1D9E75" aria-hidden="true"></i>
+    <div class="install-banner-text">
+      <strong>Instalar en tu celular</strong>
+      Agregá Indoor Runner a tu pantalla de inicio
+    </div>
+    <i class="ti ti-chevron-right" style="font-size:18px; color:#1D9E75" aria-hidden="true"></i>
+  </div>
+
+  <p class="section-label">Medidas de tu espacio</p>
+  <div class="input-row">
+    <div class="input-group">
+      <label>Largo (metros)</label>
+      <input type="number" id="largo" value="3.5" min="1" max="20" step="0.1" inputmode="decimal" />
+    </div>
+    <div class="input-group">
+      <label>Ancho (metros)</label>
+      <input type="number" id="ancho" value="2" min="1" max="20" step="0.1" inputmode="decimal" />
+    </div>
+  </div>
+
+  <p class="section-label">Duración del entrenamiento</p>
+  <div class="input-row">
+    <div class="input-group">
+      <label>Tiempo total (min)</label>
+      <input type="number" id="duracion" value="30" min="5" max="120" step="5" inputmode="numeric" />
+    </div>
+    <div class="input-group">
+      <label>Cambio de sentido (min)</label>
+      <input type="number" id="cambio" value="2" min="1" max="10" step="1" inputmode="numeric" />
+    </div>
+  </div>
+
+  <p class="section-label">Calentamiento</p>
+  <div class="warmup-options">
+    <button class="warmup-btn selected" onclick="selectWarmup(5, this)">5 minutos</button>
+    <button class="warmup-btn" onclick="selectWarmup(10, this)">10 minutos</button>
+    <button class="warmup-btn" onclick="selectWarmup(0, this)">Sin calentamiento</button>
+    <button class="warmup-btn" onclick="selectWarmup(15, this)">15 minutos</button>
+  </div>
+
+  <p class="section-label">Rutina de fuerza al finalizar</p>
+  <div class="fuerza-toggle">
+    <span><i class="ti ti-barbell" aria-hidden="true"></i> Agregar fuerza al cierre</span>
+    <label class="toggle-switch">
+      <input type="checkbox" id="toggle-fuerza" checked />
+      <span class="toggle-slider"></span>
+    </label>
+  </div>
+
+  <button class="start-btn" onclick="iniciarSesion()">
+    <i class="ti ti-player-play" aria-hidden="true"></i> Arrancar sesión
+  </button>
+</div>
+
+<div id="screen-session" class="screen">
+  <div class="session-top">
+    <div id="phase-badge" class="phase-badge phase-warmup">Calentamiento</div>
+    <div class="timer-display">
+      <div class="timer-big" id="timer-display">00:00</div>
+      <div class="timer-label" id="timer-label">tiempo transcurrido</div>
+    </div>
+  </div>
+  <div class="change-alert" id="change-alert"><i class="ti ti-refresh" aria-hidden="true"></i> ¡Cambiá el sentido!</div>
+  <div class="direction-indicator">
+    <div class="direction-arrow" id="direction-arrow">↻</div>
+    <div class="direction-text" id="direction-text">Girando hacia la derecha</div>
+  </div>
+  <div class="next-change-bar" id="next-change-bar">
+    <div class="next-change-label">Próximo cambio en <span id="next-change-time">--</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:100%"></div></div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-val" id="stat-km">0.00</div><div class="stat-lbl">kilómetros</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-vueltas">0</div><div class="stat-lbl">vueltas</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-calorias">0</div><div class="stat-lbl">calorías</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-restante">--:--</div><div class="stat-lbl">tiempo restante</div></div>
+  </div>
+  <div class="controls">
+    <button class="ctrl-btn" onclick="pausarReanudar()" id="btn-pausa"><i class="ti ti-player-pause" aria-hidden="true"></i> Pausar</button>
+    <button class="ctrl-btn danger" onclick="terminarCorrer()"><i class="ti ti-square" aria-hidden="true"></i> Terminar</button>
+  </div>
+</div>
+
+<div id="screen-fuerza" class="screen">
+  <div class="fuerza-screen">
+    <div class="fuerza-header">
+      <div class="fuerza-titulo"><i class="ti ti-barbell" aria-hidden="true"></i> Rutina de fuerza</div>
+      <div class="fuerza-sub">¡Excelente carrera! Cerramos con fuerza.</div>
+    </div>
+    <div class="fuerza-progress">
+      <div class="fuerza-progress-label">Completados: <span id="fuerza-progreso">0</span> de <span id="fuerza-total">5</span></div>
+      <div class="progress-track"><div class="progress-fill" id="fuerza-progress-fill" style="width:0%"></div></div>
+    </div>
+    <div id="ejercicios-container"></div>
+    <button class="terminar-fuerza-btn" onclick="mostrarResumen()"><i class="ti ti-check" aria-hidden="true"></i> Ver resumen completo</button>
+  </div>
+</div>
+
+<div id="screen-summary" class="screen">
+  <div class="summary-screen">
+    <div class="summary-card">
+      <div class="summary-emoji">🏃</div>
+      <div class="summary-title">Sesión completada</div>
+      <div class="summary-section">Running</div>
+      <div class="summary-grid">
+        <div class="summary-item"><div class="summary-val" id="res-km">0.00</div><div class="summary-lbl">kilómetros</div></div>
+        <div class="summary-item"><div class="summary-val" id="res-tiempo">0:00</div><div class="summary-lbl">tiempo</div></div>
+        <div class="summary-item"><div class="summary-val" id="res-vueltas">0</div><div class="summary-lbl">vueltas</div></div>
+        <div class="summary-item"><div class="summary-val" id="res-calorias">0</div><div class="summary-lbl">calorías</div></div>
+      </div>
+      <div id="resumen-fuerza-section"></div>
+    </div>
+    <button class="new-session-btn" onclick="nuevaSesion()"><i class="ti ti-refresh" aria-hidden="true"></i> Nueva sesión</button>
+  </div>
+</div>
+
+<script>
+  const EJERCICIOS = [
+    { nombre: "Sentadillas", series: "3 series de 15 repeticiones", duracion: 90, icono: "ti-arrows-down-up", tip: "Bajá hasta que los muslos queden paralelos al piso, espalda recta." },
+    { nombre: "Estocadas", series: "2 series de 12 reps por pierna", duracion: 90, icono: "ti-walk", tip: "Un paso largo al frente, rodilla delantera a 90°, sin tocar el piso con la de atrás." },
+    { nombre: "Plancha", series: "3 series de 30 segundos", duracion: 90, icono: "ti-minus", tip: "Cuerpo en línea recta, abdomen contraído, respirá tranquilo." },
+    { nombre: "Elevación de rodillas", series: "3 series de 30 segundos", duracion: 90, icono: "ti-run", tip: "Rodillas al frente bien arriba, ritmo rápido, brazos acompañan el movimiento." },
+    { nombre: "Talones al glúteo", series: "3 series de 30 segundos", duracion: 90, icono: "ti-run", tip: "Llevá los talones hacia atrás tocando el glúteo, mantené el torso erguido." }
+  ];
+
+  let warmupMinutos = 5, intervalId = null, ejercicioTimers = {};
+  let segundosTranscurridos = 0, totalSegundos = 0, warmupSegundos = 0;
+  let cambioSegundos = 0, perimetroMetros = 11;
+  let enPausa = false, fase = 'warmup', direccionDerecha = true;
+  let segundosDesdeUltimoCambio = 0, conFuerza = true;
+  let ejerciciosCompletados = [];
+  let deferredPrompt = null;
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-banner').style.display = 'flex';
+  });
+
+  function instalarApp() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => {
+        deferredPrompt = null;
+        document.getElementById('install-banner').style.display = 'none';
+      });
+    }
+  }
+
+  function selectWarmup(min, btn) {
+    warmupMinutos = min;
+    document.querySelectorAll('.warmup-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  function pad(n) { return String(Math.floor(n)).padStart(2, '0'); }
+  function formatTime(seg) { return pad(seg / 60) + ':' + pad(seg % 60); }
+
+  function iniciarSesion() {
+    const largo = parseFloat(document.getElementById('largo').value) || 3.5;
+    const ancho = parseFloat(document.getElementById('ancho').value) || 2;
+    perimetroMetros = 2 * (largo + ancho);
+    totalSegundos = (parseInt(document.getElementById('duracion').value) || 30) * 60;
+    warmupSegundos = warmupMinutos * 60;
+    cambioSegundos = (parseInt(document.getElementById('cambio').value) || 2) * 60;
+    conFuerza = document.getElementById('toggle-fuerza').checked;
+    segundosTranscurridos = 0; segundosDesdeUltimoCambio = 0;
+    enPausa = false; direccionDerecha = true;
+    fase = warmupSegundos > 0 ? 'warmup' : 'running';
+    mostrarPantalla('screen-session');
+    actualizarUI();
+    intervalId = setInterval(tick, 1000);
+    if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
+  }
+
+  function tick() {
+    if (enPausa) return;
+    segundosTranscurridos++; segundosDesdeUltimoCambio++;
+    if (fase === 'warmup' && segundosTranscurridos >= warmupSegundos) {
+      fase = 'running'; segundosDesdeUltimoCambio = 0;
+    }
+    if (fase === 'running' && segundosDesdeUltimoCambio >= cambioSegundos) {
+      direccionDerecha = !direccionDerecha; segundosDesdeUltimoCambio = 0;
+      const alerta = document.getElementById('change-alert');
+      alerta.style.display = 'block';
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      setTimeout(() => { alerta.style.display = 'none'; }, 3000);
+    }
+    if (segundosTranscurridos >= totalSegundos) { clearInterval(intervalId); terminarCorrer(); return; }
+    actualizarUI();
+  }
+
+  function calcularKm() { return (Math.max(0, segundosTranscurridos - warmupSegundos) * 1.8) / 1000; }
+  function calcularVueltas() { return Math.floor((calcularKm() * 1000) / perimetroMetros); }
+  function calcularCalorias() { return Math.round(calcularKm() * 60); }
+
+  function actualizarUI() {
+    document.getElementById('timer-display').textContent = formatTime(segundosTranscurridos);
+    const badge = document.getElementById('phase-badge');
+    if (fase === 'warmup') {
+      badge.className = 'phase-badge phase-warmup'; badge.textContent = 'Calentamiento';
+      document.getElementById('timer-label').textContent = 'calentando';
+      document.getElementById('next-change-bar').style.display = 'none';
+    } else {
+      badge.className = 'phase-badge phase-running'; badge.textContent = 'Corriendo';
+      document.getElementById('timer-label').textContent = 'tiempo transcurrido';
+      document.getElementById('next-change-bar').style.display = 'block';
+      document.getElementById('progress-fill').style.width = ((1 - segundosDesdeUltimoCambio / cambioSegundos) * 100).toFixed(1) + '%';
+      document.getElementById('next-change-time').textContent = formatTime(cambioSegundos - segundosDesdeUltimoCambio);
+    }
+    document.getElementById('direction-arrow').textContent = direccionDerecha ? '↻' : '↺';
+    document.getElementById('direction-text').textContent = direccionDerecha ? 'Girando hacia la derecha' : 'Girando hacia la izquierda';
+    document.getElementById('stat-km').textContent = calcularKm().toFixed(2);
+    document.getElementById('stat-vueltas').textContent = calcularVueltas();
+    document.getElementById('stat-calorias').textContent = calcularCalorias();
+    document.getElementById('stat-restante').textContent = formatTime(Math.max(0, totalSegundos - segundosTranscurridos));
+  }
+
+  function pausarReanudar() {
+    enPausa = !enPausa;
+    document.getElementById('btn-pausa').innerHTML = enPausa
+      ? '<i class="ti ti-player-play" aria-hidden="true"></i> Reanudar'
+      : '<i class="ti ti-player-pause" aria-hidden="true"></i> Pausar';
+  }
+
+  function terminarCorrer() { clearInterval(intervalId); conFuerza ? mostrarFuerza() : mostrarResumen(); }
+
+  function mostrarFuerza() {
+    ejerciciosCompletados = new Array(EJERCICIOS.length).fill(false);
+    ejercicioTimers = {};
+    document.getElementById('fuerza-total').textContent = EJERCICIOS.length;
+    document.getElementById('fuerza-progreso').textContent = 0;
+    document.getElementById('fuerza-progress-fill').style.width = '0%';
+    const cont = document.getElementById('ejercicios-container');
+    cont.innerHTML = '';
+    EJERCICIOS.forEach((ej, i) => {
+      const card = document.createElement('div');
+      card.className = 'ejercicio-card'; card.id = 'ej-card-' + i;
+      card.innerHTML = `
+        <div class="ejercicio-header">
+          <span class="ejercicio-nombre"><i class="ti ${ej.icono}" aria-hidden="true"></i> ${ej.nombre}</span>
+          <span id="ej-check-${i}" style="font-size:13px;color:#888">${i + 1}/${EJERCICIOS.length}</span>
+        </div>
+        <div class="ejercicio-detalle">${ej.series}</div>
+        <div class="ejercicio-tip">${ej.tip}</div>
+        <div class="ejercicio-timer" id="ej-timer-${i}">${formatTime(ej.duracion)}</div>
+        <div class="ejercicio-btns">
+          <button class="ejercicio-btn primary" id="ej-btn-${i}" onclick="iniciarEjercicio(${i})"><i class="ti ti-player-play" aria-hidden="true"></i> Iniciar</button>
+          <button class="ejercicio-btn" onclick="marcarCompletado(${i})"><i class="ti ti-check" aria-hidden="true"></i> Hecho</button>
+        </div>`;
+      cont.appendChild(card);
+    });
+    mostrarPantalla('screen-fuerza');
+  }
+
+  function iniciarEjercicio(idx) {
+    if (ejercicioTimers[idx]) return;
+    let seg = EJERCICIOS[idx].duracion;
+    const btn = document.getElementById('ej-btn-' + idx);
+    btn.innerHTML = '<i class="ti ti-player-pause" aria-hidden="true"></i> Corriendo...';
+    btn.disabled = true;
+    ejercicioTimers[idx] = setInterval(() => {
+      seg--;
+      document.getElementById('ej-timer-' + idx).textContent = formatTime(seg);
+      if (seg <= 0) { clearInterval(ejercicioTimers[idx]); marcarCompletado(idx); }
+    }, 1000);
+  }
+
+  function marcarCompletado(idx) {
+    if (ejercicioTimers[idx]) clearInterval(ejercicioTimers[idx]);
+    ejerciciosCompletados[idx] = true;
+    document.getElementById('ej-card-' + idx).classList.add('completado');
+    document.getElementById('ej-check-' + idx).innerHTML = '<i class="ti ti-circle-check check-icon" aria-hidden="true"></i>';
+    document.getElementById('ej-btn-' + idx).style.display = 'none';
+    const completados = ejerciciosCompletados.filter(Boolean).length;
+    document.getElementById('fuerza-progreso').textContent = completados;
+    document.getElementById('fuerza-progress-fill').style.width = ((completados / EJERCICIOS.length) * 100) + '%';
+  }
+
+  function mostrarResumen() {
+    document.getElementById('res-km').textContent = calcularKm().toFixed(2);
+    document.getElementById('res-tiempo').textContent = formatTime(segundosTranscurridos);
+    document.getElementById('res-vueltas').textContent = calcularVueltas();
+    document.getElementById('res-calorias').textContent = calcularCalorias();
+    if (conFuerza) {
+      const completados = ejerciciosCompletados.filter(Boolean).length;
+      document.getElementById('resumen-fuerza-section').innerHTML = `
+        <div class="summary-section">Fuerza</div>
+        <div>${EJERCICIOS.map((ej, i) => `
+          <div class="ejercicio-row">
+            <i class="ti ${ejerciciosCompletados[i] ? 'ti-circle-check check-icon' : 'ti-circle'}" aria-hidden="true" style="font-size:16px"></i>
+            <span>${ej.nombre}</span>
+            <span style="margin-left:auto;color:#888;font-size:12px">${ej.series}</span>
+          </div>`).join('')}
+        </div>
+        <div style="text-align:center;margin-top:12px;font-size:14px;color:#0F6E56;font-weight:600">
+          ${completados} de ${EJERCICIOS.length} ejercicios completados
+        </div>`;
+    }
+    mostrarPantalla('screen-summary');
+  }
+
+  function nuevaSesion() { mostrarPantalla('screen-config'); }
+
+  function mostrarPantalla(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
